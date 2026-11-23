@@ -15,21 +15,27 @@ interface ItemRepository<T : Identifiable> {
     fun getByID(id: String) = items[id]
 }
 
-class MovieRepository() : ItemRepository<Movie> {
+class MovieRepository : ItemRepository<Movie> {
     override val items: HashMap<String, Movie> = hashMapOf()
 
-    fun getByName(name: String): Movie? {
-        for (i in items.values) {
-            if (i.getName() == name) return i
+    fun getByName(name: String?): Movie? {
+        name?.run {
+            for (i in items.values) {
+                if (i.getName() == this) return i
+            }
         }
         return null
     }
 }
 
-class ScreeningRepository() : ItemRepository<Screening> {
+class ScreeningRepository : ItemRepository<Screening> {
     override val items: HashMap<String, Screening> = hashMapOf()
 }
 
-class BookingRepository() : ItemRepository<Booking> {
+class BookingRepository : ItemRepository<Booking> {
     override val items: HashMap<String, Booking> = hashMapOf()
+
+    fun remove(id: String) {
+        items.remove(id)
+    }
 }

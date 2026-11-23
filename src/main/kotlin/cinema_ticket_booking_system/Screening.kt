@@ -2,7 +2,11 @@ package cinema_ticket_booking_system
 
 import java.time.LocalDateTime
 
-class Screening(private val movie: Movie,private val auditorium: Auditorium, private val screeningTime: LocalDateTime) : Identifiable {
+class Screening(
+    private val movie: Movie,
+    private val auditorium: Auditorium,
+    private val screeningTime: LocalDateTime
+) : Identifiable {
     /** A Screening seats are represented by an array of Booleans
      *
      *  Available seats are represented by **true** , while reserved seats are represented by **false**
@@ -21,11 +25,29 @@ class Screening(private val movie: Movie,private val auditorium: Auditorium, pri
 
     fun getAuditoriumNo() = auditorium.name
 
+    fun hasStarted() = screeningTime.isBefore(LocalDateTime.now())
+
+    fun existedAvailableSeats() = seats.indexOf(true) != -1
+
+    fun getAvailableSeats() : List<Int> {
+        val availableSeats : MutableList<Int> = mutableListOf()
+        for((ind,value) in seats.withIndex()){
+            if(value) availableSeats.add(ind + 1)
+        }
+        return availableSeats.toList()
+    }
+
+    fun getMaxSeat() = auditorium.numberOfSeats
+
+    fun getTime() = screeningTime
+
+    fun isSeatAvailable(index: Int) = seats[index-1]
+
     // Here, we don't need to tell the function which value to assign to each seat
     // because we made all the necessary verifications before proceeding to changing seats.
     fun changeSeatsAvailability(seatsToBeChanged: IntArray) {
-        for (i in seatsToBeChanged){
-            seats[i-1] = !seats[i-1]
+        for (i in seatsToBeChanged) {
+            seats[i - 1] = !seats[i - 1]
         }
     }
 }
