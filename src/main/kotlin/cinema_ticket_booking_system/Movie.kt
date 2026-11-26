@@ -4,7 +4,7 @@ class Movie(private val name: String) : Identifiable {
     private val movieID: String = generateID()
 
     companion object IDGenerator {
-        var id = 0
+        var id = 1
 
         @JvmStatic
         fun generateID() = "M${id++.toString().padStart(4, '0')}"

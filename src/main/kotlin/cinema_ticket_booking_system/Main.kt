@@ -3,14 +3,14 @@ package cinema_ticket_booking_system
 import java.time.LocalDateTime
 import java.time.format.DateTimeParseException
 
-// I- Initializing the repositories, which will play the role of local database in our codebase.
+// I- Repositories initialization
 val movieRepo = MovieRepository()
 val screenRepo = ScreeningRepository()
 val bookingRepo = BookingRepository()
 
-// II- IMPLEMENTATIONS OF FUNCTIONS THAT DISPLAY THE MENU
+// II- Menu navigation
 fun defaultMenu() {
-    // Storing instructions inside a Map to be accessed easily from the menu.
+    // Storing instructions inside a Map to be accessed easily by the instruction index (key).
     val instructions = mapOf(
         1 to { manageMoviesAndScreenings() },
         2 to { manageBookings() },
@@ -59,7 +59,13 @@ fun manageBookings() {
     instructions[choice]!!.invoke()
 }
 
-// Function that take control of the user input process of his choice to do not violate DRY.
+/**
+ * Prompts the user until a valid menu choice is entered.
+ *
+ * @param numberOfInstructions The maximum accepted menu choice.
+ * @param menuToBePrinted The menu text displayed to the user.
+ * @return The validated menu choice.
+ */
 fun handleUserChoice(numberOfInstructions: Int, menuToBePrinted: String): Int {
     var choice: Int? = null
     println(menuToBePrinted)
@@ -72,7 +78,7 @@ fun handleUserChoice(numberOfInstructions: Int, menuToBePrinted: String): Int {
     return choice
 }
 
-// III- IMPLEMENTATIONS OF INSTRUCTIONS
+// III- Movies, Screening and Bookings operations
 fun addMovie() {
     val movieName = movieNameInput() ?: return
     if (movieRepo.getByName(movieName) == null) {
@@ -99,7 +105,7 @@ fun addScreening(id: String = "") {
         }
     } else movieID = id
     val screeningID = screenRepo.add(Screening(movieRepo.getByID(movieID)!!, auditoriumInput(), dateTimeInput()))
-    println("The screening is successfully added with ID: $screeningID")
+    println("Screening added successfully with ID: $screeningID")
 }
 
 fun addBooking() {
@@ -108,10 +114,10 @@ fun addBooking() {
     val seats = getSeats(screening) ?: return
     val b = Booking(screening, seats, tariff)
     bookingRepo.add(b)
-    println("Booking added successfully !\n${b.view()}\nSEE YOU THERE!")
+    println("Booking added successfully !\n${BookingViewer.view(b)}\nSEE YOU THERE!")
 }
 
-fun findScreeningID(): String? {
+fun buildScreeningIdFromInput(): String? {
     var screeningID = "S-"
     screeningID += movieRepo.getByName(movieNameInput())?.getID() ?: return null
     screeningID += "-${auditoriumInput()}-${screeningHourInput()}"
@@ -125,7 +131,7 @@ fun viewBooking() {
         println("Booking ID is not found!")
         return
     }
-    println(booking.view())
+    println(BookingViewer.view(booking))
 }
 
 fun cancelBooking() {
@@ -135,8 +141,8 @@ fun cancelBooking() {
         println("Booking ID is not found!")
         return
     } else {
-        val c = SeatReservation(booking.getScreening())
-        if (c.unreserveSeat(booking.getReservedSeats())) {
+        val c = SeatReservationService(booking.getScreening())
+        if (c.unreserveSeats(booking.getReservedSeats())) {
             bookingRepo.remove(booking.getID())
             println("The booking has been removed successfully!")
         } else {
@@ -146,7 +152,7 @@ fun cancelBooking() {
     }
 }
 
-// IV - IMPLEMENTATION OF USER INPUT VERIFICATION FUNCTIONS
+// IV- User input and validation
 fun movieNameInput(): String? {
 
     print("Enter the movie name: ")
@@ -162,6 +168,8 @@ fun idInput(what: String): String? {
     print("Enter the $what ID: ")
     val input = readln().trim()
 
+    // Validates the general ID format.
+    // Screening IDs require additional format validation.
     if (input.isBlank() || (what[0] - input[0]) !in listOf(0, 32) || !input.subSequence(1, input.length).isNumeric()) {
         println("Invalid ID!")
         return null
@@ -174,7 +182,7 @@ fun auditoriumInput(): Auditorium {
     var audiNo: Int? = null
     val maxNo = listOfAuditoriums.size + 1
     while (audiNo == null || audiNo !in 1.until(maxNo)) {
-        print("Type the Auditorium no. (1-$maxNo)")
+        print("Type the Auditorium no. (1-${maxNo-1})")
         audiNo = readln().toIntOrNull()
     }
     return listOfAuditoriums[audiNo - 1]
@@ -192,14 +200,13 @@ fun dateTimeInput(): LocalDateTime {
 }
 
 fun getScreening(): Screening? {
-    // Check if Movie/Screening existed
-    val screening = findScreeningID()?.let { screenRepo.getByID(it) }
+    // Check the existence of Movie and Screening
+    val screening = buildScreeningIdFromInput()?.let { screenRepo.getByID(it) }
     if (screening == null) {
         println("The booking operation cannot be done, please verify the screening details and try again.")
         return null
     }
 
-    // Check the availability of screening
     if (screening.hasStarted()) {
         println("The screening already started or has been finished.")
         return null
@@ -221,7 +228,7 @@ fun getTariff(): TariffType {
     val entriesNames = TariffType.entries.map { it.name }
     val entriesSymbols = TariffType.entries.map { it.symbol }
     while (answer !in entriesSymbols) {
-        println("The person is booking now is a: ")
+        println("Select the customer category: ")
         for (i in 0.until(entriesSymbols.size)) {
             println("${entriesSymbols[i]}: ${entriesNames[i]}")
         }
@@ -231,28 +238,28 @@ fun getTariff(): TariffType {
 }
 
 fun getSeats(screening: Screening): IntArray? {
-    val c = SeatReservation(screening)
-    if (!c.checkReservationAvailability()) {
+    val c = SeatReservationService(screening)
+    if (!c.hasAvailableSeats()) {
         println("This screening is SOLD OUT!")
         return null
     }
 
     val reservedSeats: IntArray = seatsInput(screening.getMaxSeat(), screening.getAvailableSeats())
     if (reservedSeats.isEmpty()) {
-        println("You didn't chose any seat!")
+        println("You didn't choose any seat!")
         return null
     }
 
-    if (c.reserveSeat(reservedSeats)) {
+    if (c.reserveSeats(reservedSeats)) {
         return reservedSeats
     } else {
-        println("There's at least 1 seat not available from your choice. Please try again!")
+        println("One or more seats from your choice are not available . Please try again!")
         return null
     }
 }
 
 fun seatsInput(max: Int, availableSeats: List<Int>): IntArray {
-    val listOfSeats = mutableSetOf<Int>() // If a seat typed more than a once, we only get a one.
+    val listOfSeats = mutableSetOf<Int>() // The set prevents storing duplicate seat numbers.
     val currentlyAvailableSeats = availableSeats.toMutableList()
     var seatInput = "."
     var seat: Int?
@@ -273,7 +280,7 @@ fun seatsInput(max: Int, availableSeats: List<Int>): IntArray {
     return listOfSeats.toIntArray()
 }
 
-// Extension function that checks if a String (or a CharSequence in general) is composed only of digits (0-9)
+// V- Helper function(s)
 fun CharSequence.isNumeric(): Boolean {
     val digits = '0'..'9'
     for (i in this) {
@@ -282,7 +289,7 @@ fun CharSequence.isNumeric(): Boolean {
     return true
 }
 
-// V - PROGRAM ENTRY POINT
+// VI- Program entry point
 fun main() {
     println("THE CINEMA BOOKING SYSTEM IS READY FOR YOUR INSTRUCTIONS!")
     defaultMenu()
