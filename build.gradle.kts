@@ -11,6 +11,7 @@ repositories {
 
 dependencies {
     testImplementation(kotlin("test"))
+    implementation("io.mockk:mockk:1.14.12")
 }
 
 kotlin {

@@ -1,7 +1,7 @@
 # Cinema Ticket Booking System
 
-The Cinema Ticket Booking System is an object-oriented programming exercise that simulates a cinema ticket booking
-process.
+The Cinema Ticket Booking System is a Kotlin command-line and an object-oriented programming exercise that simulates a
+cinema ticket booking process.
 
 ## Table of Contents
 
@@ -12,7 +12,7 @@ process.
 - [Design Overview](#design-overview)
 - [Project Structure](#project-structure)
 - [How to Run](#how-to-run)
-- [Testing](#testing)
+- [Testing](#Testing)
 - [Limitations and Future Improvements](#limitations-and-future-improvements)
 
 ## Problem Description
@@ -32,17 +32,18 @@ relationships
 
 ### Functional Requirements
 
-1. The system must add movies.
-2. The system must support multiple screenings.
-3. The system must assert a reserved seat for one screening remain available for another screening in the same
-   auditorium.
-4. Customers must be able to create bookings.
-5. Customers must be able to select available seats.
-6. The system must prevent double-booking of seats.
-7. The system must prevent invalid number of seats
-8. Customers must be able to cancel eligible bookings.
-9. The system must calculate ticket prices.
-10. The system must provide booking information.
+The implemented program supports these operations:
+
+1. Add a movie, rejecting a duplicate movie name through the menu flow.
+2. Add screenings for movies in an auditorium.
+3. List the available seat numbers for a screening and reserve selected seats.
+4. Reject a reservation if any requested seat is already reserved.
+5. Calculate a booking price from the number of reserved seats and the selected tariff.
+6. Display booking details.
+7. Cancel a booking before its screening starts and make its seats available again.
+
+Each screening has its own seat-availability state. A reservation for one screening does not reserve the same numbered
+seat in another screening, even if both screenings use the same auditorium.
 
 ### Technical Requirements
 
@@ -109,14 +110,12 @@ The system checks the booking and cancellation rules before processing the reque
 
 | Concept             | Purpose                                                       | Example of application                                                                                                                                    |
 |:--------------------|---------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Classes and Objects | Represent system entities and their instances.                |                                                                                                                                                           |
+| Classes and Objects | Represent system entities and their instances.                | `Movie`, `Screening`, and `Booking` instances represent stored cinema data.                                                                               |
 | Encapsulation       | Protect internal state.                                       | The `Screening` class keeps its seat-availability array private and exposes methods to check and modify seat availability.                                |
-| Inheritance         | Reuse and specialize behavior where appropriate.              |                                                                                                                                                           |
-| Polymorphism        | Support interchangeable implementations or behaviors.         |                                                                                                                                                           |
-| Abstraction         | Define essential contracts and hide implementation details.   |                                                                                                                                                           |
+| Inheritance         | Reuse and specialize behavior where appropriate.              | `Movie`, `Screening`, and `Booking` implement `Identifiable`; repository classes implement `ItemRepository<T>`.                                           |
+| Abstraction         | Define essential contracts and hide implementation details.   | `SeatReservationService` provides reservation operations.                                                                                                 |
 | Interfaces          | Define behavior contracts between components.                 | The `Identifiable` and `ItemRepository` interfaces define common behavior for identifiable entities and their repositories.                               |
 | Enum Classes        | Represent fixed sets of values.                               | The instances of `Auditorium` and `TariffType` and its properties are known in advance.                                                                   |
-| Exceptions          | Handle invalid operations and exceptional situations.         | `DateTimeParseException` is catched when trying to parse a non-valid date/time from the input.                                                            |
 | Generics            | Reuse implementations with different types, when appropriate. | Define a generic interface `ItemRepository` from which the repositories classes inherit, to share a common behavior and store items with different types. |
 
 ### Additional Kotlin Features
@@ -126,6 +125,10 @@ The system checks the booking and cancellation rules before processing the reque
   ID.
 - **Extension functions:** Implement `CharSequence.isNumeric()` to check if a sequence (string) is composed
   only of digits (0–9). This provides a reusable function without modifying the original CharSequence class.
+- **Nullability:** Functions use nullable return values to represent missing data or rejected input.
+- **Collections:** Repositories use hash maps, and available seat numbers are stored in lists.
+- **Exception handling:** `DateTimeParseException` is caught when trying to parse a non-valid date/time from the user
+  input.
 
 ## Design Overview
 
@@ -147,26 +150,91 @@ The system checks the booking and cancellation rules before processing the reque
 
 ### Class Relationships
 
+```mermaid
+classDiagram
+    class Identifiable {
+        <<interface>>
+        +getID() String
+    }
+    class ItemRepository~T~ {
+        <<interface>>
+        +add(item) String
+        +getByID(id) T
+    }
+    class Movie
+    class Screening
+    class Booking
+    class MovieRepository
+    class ScreeningRepository
+    class BookingRepository
+    class SeatReservationService
+    class BookingViewer
+    class Auditorium {
+        <<enum>>
+    }
+    class TariffType {
+        <<enum>>
+    }
+
+    Identifiable <|.. Movie
+    Identifiable <|.. Screening
+    Identifiable <|.. Booking
+    ItemRepository~T~ <|.. MovieRepository
+    ItemRepository~T~ <|.. ScreeningRepository
+    ItemRepository~T~ <|.. BookingRepository
+    Screening --> Movie
+    Screening --> Auditorium
+    Booking --> Screening
+    Booking --> TariffType
+    SeatReservationService --> Screening
+    BookingViewer ..> Booking
+```
+
 ## Project Structure
 
 ```text
-cinema_ticket_booking_system/
-│
-├── README.md
-├── Main.kt
-├── Movie.kt
-├── Auditorium.kt
-├── Screening.kt
-├── Booking.kt
-└── ...
+main/kotlin/cinema_ticket_booking_system/
+    │   ├── Auditorium.kt
+    │   ├── Booking.kt
+    │   ├── BookingViewer.kt
+    │   ├── Main.kt
+    │   ├── Movie.kt
+    │   ├── Repositories.kt
+    │   ├── Screening.kt
+    │   ├── SeatReservationService.kt
+    │   ├── TariffType.kt
+    │   ├── README.md
+    └── test/kotlin/cinema_ticket_booking_system/
+        ├── BookingTest.kt
+        ├── RepositoriesTest.kt
+        ├── ScreeningTest.kt
+        └── SeatReservationServiceTest.kt
 ```
 
 ## How to Run
 
 1. Ensure that you followed the steps listed in [Root README](README.md#getting-started).
-2. Run the `main()` function in `Main.kt`.
+2. If you are using:  <br>
+   - **IntelliJ IDEA** or **Android Studio**: Run the `main()` function in `Main.kt`. <br>  
+   - **Visual Studio Code**: Open `Main.kt`, use the `Run code` feature of
+   the [Code Runner](https://marketplace.visualstudio.com/items?itemName=formulahendry.code-runner) extension. <br>  
+   - **Any other IDE (the mentioned above are included)**: Open the IDE built-in terminal and launch this command-line:
+
+```shell
+kotlinc src/main/kotlin/cinema_ticket_booking_system/*.kt -include-runtime -d Main.jar && java -jar Main.jar
+```
 
 ## Testing
+
+1. Ensure that you followed the steps listed in [Root README](README.md#getting-started).
+2. Open a terminal and launch this command-line:
+
+```shell
+./gradlew test
+```
+
+If you're using **IntelliJ IDEA** or **Android Studio**, you can also go to `src/test/kotlin/` to visualize and run
+specific tests.
 
 ## Limitations and Future Improvements
 
@@ -182,10 +250,11 @@ Possible improvements include:
     - Separating the user input verification from the business logic through exceptions.
     - Adopting a more consistent development workflow, including smaller,
       more focused commits and clearer commit messages.
-  
+
 
 - Project-specific improvements:
     - Adding a persistent database storage.
     - Managing concurrent booking operations.
     - Enriching some classes with additional information.
-    - Creating a `Customer` class, paves the way for adding other use cases such as: rejecting a booking if a customer's age is under the movie audience target minimum age.
+    - Creating a `Customer` class, paves the way for adding other use cases such as: rejecting a booking if a customer's
+      age is under the movie audience target minimum age.
